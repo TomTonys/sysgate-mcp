@@ -1,0 +1,94 @@
+# sysgate 示例配置
+# 只有写进 commands 的命令才能被 AI 执行；token 的 permissions 决定它能执行哪些命令。
+# 改完保存即热生效（无需重启）；写错会继续沿用上一版可用配置，并打日志。
+
+server:
+  host: 0.0.0.0          # 监听局域网；只给本机用就改成 127.0.0.1
+  port: 8787
+  path: /mcp
+  auditLog: logs/audit.log   # 相对配置文件目录；null 关闭审计
+  auditLogArgs: true         # 审计里是否记录参数（参数可能含敏感信息时改 false）
+
+defaults:
+  timeoutMs: 30000       # 单条命令默认超时（毫秒），上限 600000
+  maxOutputBytes: 65536  # stdout / stderr 各自最多保留的字节数
+
+tokens:
+  # 每个调用方一个 token；permissions 是权限名列表，命令的 permission 必须在这份列表里才允许执行
+  - name: ops-bot
+    token: REPLACE_WITH_A_LONG_RANDOM_TOKEN   # 运行 npm run init-config 自动生成
+    permissions: [read, service]
+
+  # token 也可以从环境变量读，避免写进文件：
+  # - name: monitor
+  #   tokenEnv: SYSGATE_MONITOR_TOKEN
+  #   permissions: [read]
+
+commands:
+  # ---- 只读命令：需要 read 权限 ----
+  host.info:
+    description: 主机名、内核与架构
+    permission: read
+    argv: ["uname", "-a"]
+
+  disk.usage:
+    description: 磁盘占用
+    permission: read
+    argv: ["df", "-h"]
+
+  uptime:
+    description: 开机时长与负载
+    permission: read
+    argv: ["uptime"]
+
+  service.logs:
+    description: 查看某个 systemd 服务最近的日志
+    permission: read
+    argv: ["journalctl", "-u", "{{unit}}", "-n", "{{lines}}", "--no-pager"]
+    params:
+      unit:
+        description: 服务名
+        type: enum
+        values: ["nginx", "docker", "dsh"]
+        required: true
+      lines:
+        description: 显示最后几行
+        type: int
+        min: 1
+        max: 200
+        default: 50
+
+  # ---- 带参数的命令：参数值只能是枚举里的值，避免拼出任意命令 ----
+  service.status:
+    description: 查看 systemd 服务是否在运行
+    permission: service
+    argv: ["systemctl", "is-active", "{{unit}}"]
+    params:
+      unit:
+        description: 服务名
+        type: enum
+        values: ["nginx", "docker", "dsh"]
+        required: true
+
+  # ---- 写操作示例（按需取消注释，并确认 token 有 service 权限）----
+  # service.restart:
+  #   description: 重启 systemd 服务
+  #   permission: service
+  #   argv: ["systemctl", "restart", "{{unit}}"]
+  #   params:
+  #     unit:
+  #       description: 服务名
+  #       type: enum
+  #       values: ["nginx", "dsh"]
+  #       required: true
+
+  # ---- 危险示例：放开任意 shell 等于给了完全控制权，默认不要加 ----
+  # shell.run:
+  #   description: 在宿主机上执行任意 shell 命令（危险）
+  #   permission: exec
+  #   argv: ["bash", "-lc", "{{cmd}}"]
+  #   params:
+  #     cmd:
+  #       type: string
+  #       maxLength: 2000
+  #       required: true

@@ -1,0 +1,24 @@
+[Unit]
+Description=sysgate MCP gateway (whitelisted host commands for AI)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/sysgate-mcp
+ExecStart=/usr/bin/node /opt/sysgate-mcp/src/server.mjs --config /etc/sysgate/config.yaml
+Restart=on-failure
+RestartSec=3
+
+# 命令需要 root 权限（如 systemctl restart）时，要么改成 User=root（爆炸半径大），
+# 要么给下面这个用户配 sudoers 白名单，然后命令 argv 写成 ["sudo","-n","systemctl",...]
+# User=sysgate
+# Group=sysgate
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

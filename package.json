@@ -1,0 +1,25 @@
+{
+  "name": "sysgate-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Whitelisted host-command gateway exposed as an MCP server (Streamable HTTP, Bearer token).",
+  "type": "module",
+  "main": "src/server.mjs",
+  "bin": {
+    "sysgate-mcp": "src/server.mjs"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "check": "node src/server.mjs --check",
+    "init-config": "node scripts/init-config.mjs",
+    "test": "node test/smoke.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "yaml": "^2.8.0",
+    "zod": "^3.25.76"
+  }
+}

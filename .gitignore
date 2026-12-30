@@ -1,0 +1,4 @@
+node_modules/
+logs/
+sysgate.config.yaml
+test/.tmp-smoke/
