@@ -190,6 +190,20 @@ sudo systemctl enable --now sysgate
 journalctl -u sysgate -f
 ```
 
+### 一键管理脚本 `scripts/sysgate-manager.sh`
+
+不想手动抄上面的步骤，可以用脚本（需要 root + systemd）：
+
+```bash
+sudo ./scripts/sysgate-manager.sh install   # 装到 /opt/sysgate-mcp，生成 /etc/sysgate/config.yaml，注册并启动 systemd
+sudo ./scripts/sysgate-manager.sh update    # git pull → 装依赖 → 校验配置 → 重启
+sudo ./scripts/sysgate-manager.sh start | stop | restart | status
+sudo ./scripts/sysgate-manager.sh logs      # 最后 50 行；logs -f 跟随；logs -n 200 看更多
+```
+
+可用选项（也认环境变量）：`--prefix DIR`（默认 `/opt/sysgate-mcp`）、`--config FILE`（默认 `/etc/sysgate/config.yaml`）、`--unit NAME`（默认 `sysgate`）、`--user USER`（默认 `root`）、`--repo URL`（update 时拉哪个仓库，默认用安装目录的 origin）、`--no-install-deps`。
+`install` 不会覆盖已有的配置文件；第一次会生成带随机 token 的配置并把 token 打印一次。
+
 > 如果命令要 root 权限（如 `systemctl restart`），要么服务用 root 跑（爆炸半径大），要么给服务用户配对应的 sudoers 白名单再让命令走 `sudo -n`。
 
 ## 审计
