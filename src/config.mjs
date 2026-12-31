@@ -81,15 +81,14 @@ const ConfigSchema = z
   })
   .strict();
 
-/** 把 loose 组展开成普通的 commands 条目。同名时 commands 里已有的定义优先（跳过该名字，不覆盖）。 */
+/** 把 loose 组展开成普通的 commands 条目（名字冲突时报错）。 */
 function expandLoose(config) {
   if (!config.loose) return;
   const { permission, description, maxLength, timeoutMs, maxOutputBytes, allow } = config.loose;
   for (const name of allow) {
     if (/\s/.test(name)) throw new ConfigError(`loose.allow 里的 "${name}" 不能包含空白`);
     if (Object.hasOwn(config.commands, name)) {
-      // commands 里已有同名定义：那是精确版本，保留它，loose 不覆盖
-      continue;
+      throw new ConfigError(`loose.allow 里的 "${name}" 已经在 commands 里定义过，请二选一`);
     }
     config.commands[name] = {
       description: description || `运行 ${name}（参数开放，不经过 shell）`,
