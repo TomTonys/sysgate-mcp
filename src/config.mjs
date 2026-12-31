@@ -42,6 +42,20 @@ const TokenSchema = z
   })
   .strict();
 
+// 简短写法：loose 组里的每个名字自动变成一条「固定命令 + 开放参数」的命令。
+// 例：loose: { permission: read, allow: ["netstat", "ps"] } 等价于
+// netstat: { permission: read, argv: ["netstat", "{{args}}"], params: { args: {maxLength: 200} } }
+const LooseSchema = z
+  .object({
+    permission: z.string().min(1).default('default'),
+    description: z.string().default(''),
+    maxLength: z.number().int().positive().max(4096).default(200),
+    timeoutMs: z.number().int().positive().max(600_000).optional(),
+    maxOutputBytes: z.number().int().positive().optional(),
+    allow: z.array(z.string().min(1)).min(1),
+  })
+  .strict();
+
 const ConfigSchema = z
   .object({
     server: z
@@ -63,8 +77,37 @@ const ConfigSchema = z
       .default({}),
     tokens: z.array(TokenSchema).min(1),
     commands: z.record(z.string().min(1), CommandSchema),
+    loose: LooseSchema.optional(),
   })
   .strict();
+
+/** 把 loose 组展开成普通的 commands 条目（名字冲突时报错）。 */
+function expandLoose(config) {
+  if (!config.loose) return;
+  const { permission, description, maxLength, timeoutMs, maxOutputBytes, allow } = config.loose;
+  for (const name of allow) {
+    if (/\s/.test(name)) throw new ConfigError(`loose.allow 里的 "${name}" 不能包含空白`);
+    if (Object.hasOwn(config.commands, name)) {
+      throw new ConfigError(`loose.allow 里的 "${name}" 已经在 commands 里定义过，请二选一`);
+    }
+    config.commands[name] = {
+      description: description || `运行 ${name}（参数开放，不经过 shell）`,
+      permission,
+      argv: [name, '{{args}}'],
+      params: {
+        args: {
+          type: 'string',
+          description: `${name} 的参数，多个参数用空格分隔`,
+          maxLength,
+          default: '',
+        },
+      },
+      ...(timeoutMs !== undefined ? { timeoutMs } : {}),
+      ...(maxOutputBytes !== undefined ? { maxOutputBytes } : {}),
+    };
+  }
+  delete config.loose;
+}
 
 export class ConfigError extends Error {}
 
@@ -186,6 +229,7 @@ export function loadConfigFile(file) {
   const res = ConfigSchema.safeParse(parsed);
   if (!res.success) throw new ConfigError(`配置文件 ${file} 校验失败: ${fmtIssues(res.error.issues)}`);
   const config = res.data;
+  expandLoose(config);
   config._baseDir = path.dirname(path.resolve(file));
   const warnings = validateConfig(config, { baseDir: config._baseDir });
   return { config, warnings };

@@ -113,6 +113,35 @@ commands:
 
 **权限模型**：`token.permissions` 包含 `command.permission` 才允许执行。命令不在 `commands` 里 → 「不在白名单」；命令在但权限不够 → 「需要权限 X」；两种都提示去找管理员。
 
+### 简短写法 `loose`（开放参数的命令）
+
+只读查询类命令可以一行一条，不必写完整块：
+
+```yaml
+loose:
+  permission: read          # 这一组统一权限（默认 default）
+  description: 开放参数命令  # 可选，展开后命令的描述
+  maxLength: 200            # 参数最大长度，默认 200
+  allow: ["netstat", "ps", "ss", "df"]   # 只写可执行文件名
+```
+
+等价于给 `allow` 里每个名字自动展开成：
+
+```yaml
+netstat:
+  description: 运行 netstat（参数开放，不经过 shell）
+  permission: read
+  argv: ["netstat", "{{args}}"]
+  params:
+    args: { type: string, default: "", maxLength: 200 }
+```
+
+AI 调用：`system_run_command({command: "netstat", args: {args: "-tulnp"}})`。
+
+- 参数是**一个字符串**，不经过 shell，多个参数用空格分隔；`;`、`|` 不会被执行。
+- `allow` 里的名字和 `commands` 冲突会报错；`loose` 里的名字不能含空白。
+- 只放只读、参数无害的查询命令（`netstat` / `ps` / `ss` / `df` / `free` / `ip` 这类）。像 `ssh`（`-o ProxyCommand=`）、`find`（`-exec`）、`awk`（`system()`）这种带选项能间接执行东西的，不要放进 `loose`。
+
 **热更新**：保存配置后下一次请求自动重载；新配置校验失败时继续用上一版并在终端打错误。`server.port/host/path` 的改动需要重启。
 
 ## 给 AI 智能体接入

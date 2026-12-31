@@ -84,9 +84,12 @@ export function resolveArgs(cmd, rawArgs) {
 
 /** Replace {{param}} placeholders with validated arg values. */
 export function renderArgv(cmd, args) {
-  return cmd.argv.map((part) =>
-    part.replace(/\{\{\s*([A-Za-z0-9_][A-Za-z0-9_.-]*)\s*\}\}/g, (_, name) => args[name]),
-  );
+  return cmd.argv
+    .map((part) =>
+      part.replace(/\{\{\s*([A-Za-z0-9_][A-Za-z0-9_.-]*)\s*\}\}/g, (_, name) => args[name] ?? ''),
+    )
+    // 参数为空时整段占位符会变空串，去掉它们，避免把 "" 当参数传给命令
+    .filter((part) => part !== '');
 }
 
 function killTree(child) {
