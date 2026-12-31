@@ -139,7 +139,7 @@ netstat:
 AI 调用：`system_run_command({command: "netstat", args: {args: "-tulnp"}})`。
 
 - 参数是**一个字符串**，不经过 shell，多个参数用空格分隔；`;`、`|` 不会被执行。
-- `allow` 里的名字和 `commands` 冲突会报错；`loose` 里的名字不能含空白。
+- `allow` 里的名字和 `commands` 冲突时，保留 `commands` 里更精确的定义（`loose` 跳过、不覆盖）；`loose` 里的名字不能含空白。
 - 只放只读、参数无害的查询命令（`netstat` / `ps` / `ss` / `df` / `free` / `ip` 这类）。像 `ssh`（`-o ProxyCommand=`）、`find`（`-exec`）、`awk`（`system()`）这种带选项能间接执行东西的，不要放进 `loose`。
 
 **热更新**：保存配置后下一次请求自动重载；新配置校验失败时继续用上一版并在终端打错误。`server.port/host/path` 的改动需要重启。
