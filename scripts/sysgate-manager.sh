@@ -16,7 +16,7 @@
 #
 # 常用选项（也可用环境变量）:
 #   --prefix DIR       安装目录             (默认 /opt/sysgate-mcp  或 SYSGATE_PREFIX)
-#   --config FILE      systemd 用的配置文件 (默认 /etc/sysgate/config.yaml 或 SYSGATE_CONFIG)
+#   --config FILE      systemd 用的配置文件 (默认 <prefix>/sysgate.config.yaml 或 SYSGATE_CONFIG)
 #   --unit NAME        systemd 单元名       (默认 sysgate           或 SYSGATE_UNIT)
 #   --user USER        服务运行用户          (默认 root              或 SYSGATE_USER)
 #   --repo URL         升级用的 git 仓库地址 (默认用现有 origin    或 SYSGATE_REPO)
@@ -34,7 +34,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 PREFIX="${SYSGATE_PREFIX:-/opt/sysgate-mcp}"
-CONFIG="${SYSGATE_CONFIG:-/etc/sysgate/config.yaml}"
+CONFIG="${SYSGATE_CONFIG:-}"
 UNIT="${SYSGATE_UNIT:-sysgate}"
 SYSTEMD_DIR="${SYSGATE_SYSTEMD_DIR:-/etc/systemd/system}"
 SERVICE_USER="${SYSGATE_USER:-root}"
@@ -70,6 +70,8 @@ while [ $# -gt 0 ]; do
     *) die "未知参数: $1（用 help 看用法）" ;;
   esac
 done
+
+[ -n "${CONFIG}" ] || CONFIG="${PREFIX}/sysgate.config.yaml"
 
 UNIT_FILE="${SYSTEMD_DIR}/${UNIT}.service"
 SERVICE_JSON="${PREFIX}/package.json"
