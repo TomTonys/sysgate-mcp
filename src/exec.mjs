@@ -82,14 +82,29 @@ export function resolveArgs(cmd, rawArgs) {
   return errors.length ? { ok: false, errors } : { ok: true, args: out };
 }
 
-/** Replace {{param}} placeholders with validated arg values. */
+/**
+ * 把 {{param}} 占位符换成已验证的参数值。
+ * cmd.splitArgs 为 true（loose 展开的命令）时：整段占位符按空白拆成多个 argv，
+ * 例如 args="-eo pid,user,pcpu" → ["-eo", "pid,user,pcpu"]。
+ * cmd.splitArgs 为 false（commands 里显式写的命令）时：保持原样，一个占位符一个 argv，
+ * 不会把含空格的单个参数拆散。
+ * 拆分很朴素：只按空白切，不支持引号/转义；不进 shell，每个元素原样成为 argv。
+ */
 export function renderArgv(cmd, args) {
+  const split = cmd.splitArgs === true;
   return cmd.argv
-    .map((part) =>
-      part.replace(/\{\{\s*([A-Za-z0-9_][A-Za-z0-9_.-]*)\s*\}\}/g, (_, name) => args[name] ?? ''),
-    )
-    // 参数为空时整段占位符会变空串，去掉它们，避免把 "" 当参数传给命令
-    .filter((part) => part !== '');
+    .flatMap((part) => {
+      const value = (name) => String(args[name] ?? '');
+      const whole = part.match(/^\{\{\s*([A-Za-z0-9_][A-Za-z0-9_.-]*)\s*\}\}$/);
+      if (whole && split) {
+        return value(whole[1]).split(/\s+/).filter((s) => s !== '');
+      }
+      const replaced = part.replace(/\{\{\s*([A-Za-z0-9_][A-Za-z0-9_.-]*)\s*\}\}/g, (_, name) =>
+        value(name),
+      );
+      // 参数为空时整段占位符会变空串，去掉它们，避免把 "" 当参数传给命令
+      return replaced === '' ? [] : [replaced];
+    });
 }
 
 function killTree(child) {

@@ -30,6 +30,8 @@ const CommandSchema = z
     cwd: z.string().optional(),
     timeoutMs: z.number().int().positive().max(600_000).optional(),
     maxOutputBytes: z.number().int().positive().optional(),
+    // 整段占位符含空白时按空白拆成多个 argv（loose 展开的命令会打开；commands 里默认关闭）
+    splitArgs: z.boolean().default(false),
   })
   .strict();
 
@@ -94,6 +96,7 @@ function expandLoose(config) {
       description: description || `运行 ${name}（参数开放，不经过 shell）`,
       permission,
       argv: [name, '{{args}}'],
+      splitArgs: true,
       params: {
         args: {
           type: 'string',
